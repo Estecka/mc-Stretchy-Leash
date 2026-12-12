@@ -5,21 +5,23 @@ import java.util.concurrent.CompletableFuture;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.commands.Commands.CommandSelection;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionLevel;
 import fr.estecka.stretchyleash.StretchyLeashMod;
 import fr.estecka.stretchyleash.config.ConfigIO.Property;
-import static com.mojang.brigadier.arguments.StringArgumentType.string;
-import static com.mojang.brigadier.arguments.StringArgumentType.greedyString;
-import static com.mojang.brigadier.arguments.StringArgumentType.getString;
+import static net.minecraft.commands.arguments.StringArgument.string;
+import static net.minecraft.commands.arguments.StringArgument.greedyString;
+import static net.minecraft.commands.arguments.StringArgument.getString;
 import static net.minecraft.commands.Commands.literal;
 import static net.minecraft.commands.Commands.argument;
 import static fr.estecka.stretchyleash.StretchyLeashMod.CONFIG;
@@ -42,7 +44,7 @@ public class Command
 		final var config = literal("config");
 
 		config.then(argument(PROP_ARG, string())
-			.suggests(Command::PropertyName)
+			.suggests(PropertyName())
 			.executes(Command::Get)
 			.then(argument(VALUE_ARG, greedyString())
 				.executes(Command::Set)
@@ -50,12 +52,18 @@ public class Command
 		);
 
 		root.then(config);
-		root.requires(s -> s.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)));
+		root.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS));
 		dispatcher.register(root);
 	}
 
 
-	static private CompletableFuture<Suggestions> PropertyName(final CommandContext<CommandSourceStack> context, final SuggestionsBuilder builder){
+	static private SuggestionProvider<CommandSourceStack> PropertyName(){
+		return SuggestionProviders.serverOnly((server, ctx, builder)->{
+			return PropertyName(ctx, builder);
+		});
+	};
+
+	static private CompletableFuture<Suggestions> PropertyName(final CommandContext<?> context, final SuggestionsBuilder builder){
 		for (String s : CONFIG.GetProperties().keySet())
 			builder.suggest(s);
 		return builder.buildFuture();
