@@ -15,7 +15,10 @@
 - Fixed config not being written when edited from the command.
 
 # v3
+### 3.0.0
 - Ported to MC 1.21.6
 - Renamed `maxLength` to `snapDistance`
 - Added `pullDistance`
 - Added `pullDistanceGhast` and `snapDistanceGhast`
+### 3.0.1
+- Updated for MC 26.4
